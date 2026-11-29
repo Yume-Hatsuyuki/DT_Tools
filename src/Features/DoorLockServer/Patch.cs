@@ -41,6 +41,7 @@ namespace DT_Tools.Features.DoorLockServer
             if (DoorLockServerFeature.Interval > 0)
             {
                 player.EraseCooltime = DoorLockServerFeature.Interval;
+                player.SendEraseState();
             }
             else
             {

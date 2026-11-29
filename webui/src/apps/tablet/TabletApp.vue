@@ -37,6 +37,7 @@ let toastTimer = null;
 const chatEl = ref(null);
 const rootEl = ref(null);
 let stickBottom = true;
+let polling = false;
 
 const input = ref('');
 const sending = ref(false);
@@ -100,39 +101,50 @@ function onChatScroll() {
 }
 
 async function poll() {
-  const j = await API.tabletState(cursor.value);
-  if (j.unauthorized) return;
-  if (!j.ok) {
-    error.value = j.error || '读取失败';
-    return;
-  }
-  error.value = '';
-  const d = j.data || {};
-  enabled.value = !!d.enabled;
-  stateCode.value = d.state?.code ?? '';
-  stateLabel.value = d.state?.label ?? '';
-  canType.value = !!d.canType;
-  typeReason.value = d.typeReason || '';
-  clues.value = d.clues || [];
-  const cool = Number(d.photoCooldownMs) || 0;
-  cooldownUntil.value = cool > 0 ? Date.now() + cool : 0;
+  if (polling) return;
+  polling = true;
+  try {
+    const j = await API.tabletState(cursor.value);
+    if (j.unauthorized) return;
+    if (!j.ok) {
+      error.value = j.error || '读取失败';
+      return;
+    }
+    error.value = '';
+    const d = j.data || {};
+    enabled.value = !!d.enabled;
+    stateCode.value = d.state?.code ?? '';
+    stateLabel.value = d.state?.label ?? '';
+    canType.value = !!d.canType;
+    typeReason.value = d.typeReason || '';
+    clues.value = d.clues || [];
+    const cool = Number(d.photoCooldownMs) || 0;
+    cooldownUntil.value = cool > 0 ? Date.now() + cool : 0;
 
-  if ((epoch.value !== null && d.epoch !== epoch.value) || d.seq < cursor.value) {
+    if ((epoch.value !== null && d.epoch !== epoch.value) || d.seq < cursor.value) {
+      epoch.value = d.epoch;
+      lines.value = [];
+      cursor.value = 0;
+      polling = false;
+      return poll();
+    }
     epoch.value = d.epoch;
-    lines.value = [];
-    cursor.value = 0;
-    return poll();
-  }
-  epoch.value = d.epoch;
 
-  const incoming = d.lines || [];
-  if (incoming.length) {
-    const wasAtBottom = chatEl.value ? nearBottom(chatEl.value) : true;
-    const merged = lines.value.concat(incoming);
-    lines.value = merged.length > LINE_CAP ? merged.slice(merged.length - LINE_CAP) : merged;
-    if (wasAtBottom || stickBottom) scrollToBottom();
+    const incoming = d.lines || [];
+    if (incoming.length) {
+      const wasAtBottom = chatEl.value ? nearBottom(chatEl.value) : true;
+      const lastSeq = lines.value.length ? lines.value[lines.value.length - 1].seq : 0;
+      const fresh = incoming.filter((l) => l.seq > lastSeq);
+      if (fresh.length) {
+        const merged = lines.value.concat(fresh);
+        lines.value = merged.length > LINE_CAP ? merged.slice(merged.length - LINE_CAP) : merged;
+        if (wasAtBottom || stickBottom) scrollToBottom();
+      }
+    }
+    if (d.seq > cursor.value) cursor.value = d.seq;
+  } finally {
+    polling = false;
   }
-  cursor.value = d.seq;
 }
 
 const poller = createPoller(poll, POLL_MS);
