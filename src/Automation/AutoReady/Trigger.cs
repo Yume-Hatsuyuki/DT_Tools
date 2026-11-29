@@ -15,8 +15,10 @@ namespace DT_Tools.Automation.AutoReady
             {
                 if (state == EGameState.Lobby)
                 {
-                    AutoReadyState.BeginLobby();
-                    Log.Info<AutoReadyModule>("已进入大厅，准备自动就绪");
+                    if (HostGuard.IsHost)
+                        AutoReadyState.MarkLeft();
+                    else
+                        AutoReadyState.BeginLobby();
                 }
                 else if (AutoReadyState.LastState == EGameState.Lobby)
                 {

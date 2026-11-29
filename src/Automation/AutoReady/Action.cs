@@ -1,5 +1,6 @@
 // 作用：执行自动准备的自动化动作；不负责触发判定与配置声明。
 using System;
+using DT_Tools.Game;
 using HarmonyLib;
 using UnityEngine;
 
@@ -7,17 +8,26 @@ namespace DT_Tools.Automation.AutoReady
 {
     internal static class AutoReadyAction
     {
-        private const int StartButtonIndex = 31;
-
-        private const int ReadyButtonIndex = 30;
+        private const int ReadyButtonIndex = 29;
 
         public static void Run()
         {
+            if (HostGuard.IsHost)
+            {
+                AutoReadyState.MarkLeft();
+                return;
+            }
+
             float delay = Mathf.Max(0f, AutoReadyModule.DelaySeconds);
             if (AutoReadyState.PhaseEnterRealtime < 0f)
                 AutoReadyState.PhaseEnterRealtime = Time.realtimeSinceStartup;
             if (Time.realtimeSinceStartup - AutoReadyState.PhaseEnterRealtime < delay)
                 return;
+            if (HostGuard.IsHost)
+            {
+                AutoReadyState.MarkLeft();
+                return;
+            }
             if (Time.realtimeSinceStartup < AutoReadyState.NextTryRealtime)
                 return;
 
@@ -37,13 +47,6 @@ namespace DT_Tools.Automation.AutoReady
             }
 
             var t = HarmonyLib.Traverse.Create(scene);
-            GameObject startBtn = t.Method("GetObject", new object[] { StartButtonIndex }).GetValue<GameObject>();
-            if (startBtn != null && startBtn.activeInHierarchy)
-            {
-                AutoReadyState.MarkLeft();
-                Log.Info<AutoReadyModule>("自己是房主，无需准备");
-                return;
-            }
             GameObject readyBtn = t.Method("GetObject", new object[] { ReadyButtonIndex }).GetValue<GameObject>();
             if (readyBtn == null || !readyBtn.activeInHierarchy)
             {
@@ -59,6 +62,7 @@ namespace DT_Tools.Automation.AutoReady
             }
 
             AutoReadyState.Attempts++;
+            Log.Info<AutoReadyModule>("正在自动准备（非房主）");
             AccessTools.Method(typeof(UI_GameScene), "OnClickReadyButton")
                 ?.Invoke(scene, new object[] { null });
             Log.Info<AutoReadyModule>($"已发送准备（尝试 {AutoReadyState.Attempts}/{max}）");
