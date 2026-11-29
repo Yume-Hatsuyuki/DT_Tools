@@ -323,8 +323,18 @@ function chatStateBlock(l) {
 }
 
 export async function renderChatParts(lines, title, numbering = new Map()) {
-  const photoKeys = lines.filter((l) => l.kind === 'photo').map((l) => l.photoKey);
-  const avatarKeys = [...new Set(lines.map((l) => l.avatar).filter(Boolean))];
+  const unique = [];
+  const seenSeq = new Set();
+  for (const l of lines) {
+    if (l.seq != null) {
+      if (seenSeq.has(l.seq)) continue;
+      seenSeq.add(l.seq);
+    }
+    unique.push(l);
+  }
+
+  const photoKeys = unique.filter((l) => l.kind === 'photo').map((l) => l.photoKey);
+  const avatarKeys = [...new Set(unique.map((l) => l.avatar).filter(Boolean))];
   const [avatarImgs, photoImgs] = await Promise.all([
     Promise.all(avatarKeys.map((k) => loadImage(avatarSrc(k)))),
     Promise.all(photoKeys.map((k) => loadImage(API.tabletPhotoUrl(k)))),
@@ -334,7 +344,7 @@ export async function renderChatParts(lines, title, numbering = new Map()) {
   const measure = document.createElement('canvas').getContext('2d');
 
   const blocks = [];
-  for (const g of groupByRound(lines, numbering)) {
+  for (const g of groupByRound(unique, numbering)) {
     blocks.push(roundHeaderBlock(g.no));
     for (const l of g.items) {
       blocks.push(l.kind === 'state'
