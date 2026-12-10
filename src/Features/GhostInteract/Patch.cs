@@ -577,6 +577,11 @@ namespace DT_Tools.Features.GhostInteract
                 if (player.CarryingCorpseId != -1)
                     return false;
 
+                // 0.2.3 起原版对拖尸加了 1 秒冷却；本补丁整体接管了原方法，需自行对齐，
+                // 否则幽灵拖尸速率高于原版，反复抓起/放下会刷屏 ChangeHandItem。
+                if (IsCarryCooling(player))
+                    return false;
+
                 var corpse = __instance.GetCorpse(corpseId);
                 if (corpse == null || corpse.IsHidden || corpse.IsCarried || corpse.IsBombCorpse || corpse.DiscoverdDone)
                     return false;
@@ -584,10 +589,37 @@ namespace DT_Tools.Features.GhostInteract
                 Server.Game.ItemManager.Instance.DropItem(player);
                 corpse.StartCarry(player.PublicInfo.PlayerId);
                 player.CarryingCorpseId = corpseId;
+                StartCarryCooltime(player);
                 player.State = EPlayerState.Carry;
                 player.PublicInfo.HandItemId = corpseId;
                 player.BroadcastModifyPlayer(EModifyPlayerEvent.ChangeHandItem, corpseId);
                 return false;
+            }
+
+            // 0.2.3 新增；用反射取值，0.2.0 上自动降级为无冷却。
+            private static bool IsCarryCooling(Server.Game.Player player)
+            {
+                try
+                {
+                    var prop = AccessTools.Property(typeof(Server.Game.Player), "IsCarryCorpseCooling");
+                    return prop != null && (bool)prop.GetValue(player);
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            private static void StartCarryCooltime(Server.Game.Player player)
+            {
+                try
+                {
+                    AccessTools.Method(typeof(Server.Game.Player), "StartCarryCorpseCooltime")
+                        ?.Invoke(player, null);
+                }
+                catch
+                {
+                }
             }
         }
 

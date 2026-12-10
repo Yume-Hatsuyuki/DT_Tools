@@ -71,7 +71,8 @@ namespace DT_Tools.Features.StrokeTools
             UI_GameTablet tablet = Managers.Tablet?.Tablet;
             if (tablet == null)
                 return null;
-            GameObject go = TabletGetObject?.Invoke(tablet, 88);
+            // 0.2.3 删除了 VictimSmall0/1/2，DrawSurface 由 88 前移为 85。
+            GameObject go = TabletGetObject?.Invoke(tablet, 85);
             return go != null ? go.GetComponent<RectTransform>() : null;
         }
     }

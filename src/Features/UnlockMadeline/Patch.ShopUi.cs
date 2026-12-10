@@ -66,10 +66,19 @@ namespace DT_Tools.Features.UnlockMadeline
         }
     }
 
-    [HarmonyPatch(typeof(UI_InfoSkillSubItem), nameof(UI_InfoSkillSubItem.SetInfo),
-        new global::System.Type[] { typeof(ESkillType), typeof(bool), typeof(bool) })]
+    [HarmonyPatch]
     internal static class UnlockMadelineSkillInfoPatch
     {
+        // SetInfo 有两个重载（characterId / ESkillType）。0.2.3 起 ESkillType 重载追加了 owner 参数，
+        // 属性内写死参数类型会匹配不到而回落到 characterId 重载，postfix 取 type 时直接崩。这里按版本逐个精确解析。
+        private static global::System.Reflection.MethodBase TargetMethod()
+        {
+            return AccessTools.Method(typeof(UI_InfoSkillSubItem), nameof(UI_InfoSkillSubItem.SetInfo),
+                       new global::System.Type[] { typeof(ESkillType), typeof(bool), typeof(bool), typeof(int) })
+                   ?? AccessTools.Method(typeof(UI_InfoSkillSubItem), nameof(UI_InfoSkillSubItem.SetInfo),
+                       new global::System.Type[] { typeof(ESkillType), typeof(bool), typeof(bool) });
+        }
+
         private static string TryText(string key)
         {
             global::Data.TextData data;
