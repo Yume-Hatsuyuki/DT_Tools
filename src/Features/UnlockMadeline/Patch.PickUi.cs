@@ -79,6 +79,11 @@ namespace DT_Tools.Features.UnlockMadeline
             if (Managers.Data.SkillDic.TryGetValue(characterData.Skill, out var skill))
                 WriteText(__instance, 7, Managers.GetText(skill.IsActive ? "Active" : "Passive"));
 
+            // 0.2.3 的主信息面板会按技能刷新图标；此处接管后需自行同步，否则残留上一角色的图标。
+            GameObject skillRow = Traverse.Create(__instance).Field("_mainSkillRow").GetValue<GameObject>();
+            if (skillRow != null && skillRow.TryGetComponent<Image>(out var skillIcon))
+                skillIcon.sprite = Managers.Resource.Load<Sprite>(characterData.Skill.ToString() + "_skill.sprite");
+
             Vector3 localScale = transform.localScale;
             transform.localScale = new Vector3(1f, localScale.y, localScale.z);
             var canvasGroup = transform.GetComponent<CanvasGroup>();
