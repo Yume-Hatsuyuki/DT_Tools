@@ -166,6 +166,10 @@ namespace DT_Tools.Game
                     Thread.Sleep(PollMs);
                 }
             }
+            catch (ThreadAbortException)
+            {
+                Log.Debug(Tag, "手柄输入线程随进程退出中止");
+            }
             catch (Exception ex)
             {
                 Log.Warn(Tag, "手柄输入线程异常退出: " + ex.Message);
