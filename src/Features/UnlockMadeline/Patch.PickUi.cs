@@ -1,5 +1,6 @@
 // 作用：为梅德琳解锁挂载补丁拦截；不负责配置声明与状态存储。
 using System.Collections.Generic;
+using System.Reflection;
 using Data;
 using DT_Tools.Core;
 using HarmonyLib;
@@ -84,6 +85,10 @@ namespace DT_Tools.Features.UnlockMadeline
             if (skillRow != null && skillRow.TryGetComponent<Image>(out var skillIcon))
                 skillIcon.sprite = Managers.Resource.Load<Sprite>(characterData.Skill.ToString() + "_skill.sprite");
 
+            // 0.2.3f 的 SetMainInfo 末尾会对这两段文本做 640px 折行；此处接管后原方法体不执行，需自行补上。
+            WrapMainInfoText(__instance, 5);
+            WrapMainInfoText(__instance, 8);
+
             Vector3 localScale = transform.localScale;
             transform.localScale = new Vector3(1f, localScale.y, localScale.z);
             var canvasGroup = transform.GetComponent<CanvasGroup>();
@@ -98,6 +103,19 @@ namespace DT_Tools.Features.UnlockMadeline
             var label = UnlockMadelineUi.GetText(__instance, idx);
             if (label != null)
                 label.text = text;
+        }
+
+        // 0.2.3f 新增的私有静态方法；旧版取不到时为空，调用处自动降级。
+        private static readonly MethodInfo WrapMainInfoTextMethod =
+            AccessTools.Method(typeof(UI_PickPopup), "WrapMainInfoText");
+
+        private static void WrapMainInfoText(UI_PickPopup __instance, int idx)
+        {
+            if (WrapMainInfoTextMethod == null)
+                return;
+            var label = UnlockMadelineUi.GetText(__instance, idx);
+            if (label != null)
+                WrapMainInfoTextMethod.Invoke(null, new object[] { label });
         }
     }
 
