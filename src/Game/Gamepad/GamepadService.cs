@@ -49,9 +49,9 @@ namespace DT_Tools.Game
             Runtime.Start(Mapping.Compile(), tuning, postToMain, readActionKeyOnMain);
         }
 
-        public static void Stop()
+        public static void Stop(int joinMs = 1000)
         {
-            Runtime.Stop();
+            Runtime.Stop(joinMs);
         }
 
         public static void MarkKeysDirty()
