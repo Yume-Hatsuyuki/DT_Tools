@@ -12,14 +12,14 @@ DT_Tools/
 ├── skills/                adhd-ste、occam-razor、untrusted-input-security
 ├── src/                   插件项目、核心、功能、命令、自动化与控制台
 │   ├── Core/              Engine、配置、特性、日志、路径与协程宿主
-│   ├── Features/          98 个功能目录、318 个源文件
+│   ├── Features/          99 个功能目录、323 个源文件
 │   ├── Commands/          42 个命令目录与 7 个基础设施文件、共 54 条命令
 │   ├── Automation/        4 个自动化模块与宿主、驱动，共 22 个源文件
-│   ├── WebConsole/        HTTP/WebSocket 控制台与 MCP 桥接，共 40 个源文件
+│   ├── WebConsole/        HTTP/WebSocket 控制台与 MCP 桥接，共 41 个源文件
 │   ├── Game/              游戏侧封装、Gamepad/ 与 WebTablet/
 │   └── WebUI/             WebUI 构建产物（构建生成，已被忽略）
 ├── tests/tools/           开发辅助工具
-├── webui/                 WebUI 源码（Vite + Vue 3，88 个文件）
+├── webui/                 WebUI 源码（Vite + Vue 3，89 个文件）
 ├── AGENTS.md
 ├── LICENSE
 └── .gitignore
@@ -38,7 +38,8 @@ DT_Tools/
 | `src/Core/Log/` | 日志条目、命令会话标识与环形缓冲实现。 |
 | `src/Core/DtPaths.cs`、`src/Core/CoroutineHost.cs` | 配置目录路径与主线程协程宿主。 |
 | `src/Core/Reflect.cs`、`src/Core/Json/Json.cs` | 反射成员访问辅助与轻量 JSON 序列化。 |
-| `src/Features/` | 98 个功能目录、318 个源文件；每个目录按功能声明、补丁、运行时逻辑、状态与界面拆分。 |
+| `src/Features/` | 99 个功能目录、323 个源文件；每个目录按功能声明、补丁、运行时逻辑、状态与界面拆分。 |
+| `src/Features/MatchStats/` | 对局统计（`FeatureSide.Both`，默认关闭）。房主侧：`GameRoom.StartTotalResult` 后置补丁在每局结束时按 `Managers.Player.GetRosterSteamId` 汇总每名参与者的最终阵营（`EPlayerColor`：White / Black / Dark）、`Define.EPlayerResultType.Winner` 胜负与用过的 `Player.Name`；`Armory.AcquireWeapon` 前置/后置补丁在「原本空手 + `WeaponFromArmory` 为真」时记为自拔刀（黑幕递刀走 `InsertWeapon`，不计数）；`GameRoom.GameStart` 清空本局标记。客户端侧（`ClientInfer`）：`AwardHistory.Record` 后置补丁从 `S_SEND_TOTAL_RESULT` 还原阵营（`Type` + 是否在 `WinPlayers`，黑幕看 `MastermindId`，超时判负用 `KnownBlackIds` 兜底）；自拔刀以 `S_AWARD_RECORD` 广播写入的 `AwardMirror.WeaponPickupCount` 为主信号（`Armory.AcquireWeapon` 自拔即 `OnWeaponPickup`，黑幕取刀也计数但被 `color == Black` 过滤），并以结算包 `AwardIds` 含 `Define.EBonusAward.Initiative`、`UI_GameScene.SetBlackIntroInfo(byHand=false)` 本机标记兜底。胜率口径：白方 = 结算时仍为白方，黑方 = 黑刀 + 黑幕；自拔刀率 = 自拔刀局数 / 非黑幕局数。累计数据存 `matchstats/stats.json`（玩家累计 + 最近对局明细），`WebConsole/Api/MatchStatsApi` 提供 `state` / `clear` / `remove`，WebUI「对局统计」按主用 ID 简化呈现、其余 ID 展开，支持曾用 ID 关键字与 SteamId 搜索。 |
 | `src/Features/FakeHandItem/` | 伪造手持外观：纯客户端发送 `C_MODIFY_PLAYER`（`ChangeHandItem`）；优先级为真实 `Inventory.Hand` → 真实 `Inventory.Weapon`（发武器对象 ID 让它常驻显示）→ 配置 TargetDataId（用同 DataId 的真实物品对象 ID 伪造，来源依次为地面 `ItemHolder`、房主 `Server.Game.ItemManager.Items`、非房主 `Server.Game.ItemMirror`）；大厅/选角/生存均生效、任意阵营，保留存活/观战/附身/平板/状态门闩，大厅奖杯由原生 `PublicInfo.HandItemId` 直接展示时不覆盖；三态状态机避免重复发包；下拉数据源复用 `ItemPools.Full`（排除平板 4001、问号花 5001）；1015 与 1032/1033/1034 等风险项仅在下拉标签与日志提示，不阻止使用。 |
 | `src/Features/DoorLockServer/` | 锁门服务端功能：配置声明、放行身份枚举、门交互拦截与迁移恢复；使用 `Player.EraseStack`、`SpendEraseStack()`、`EraseCooltime`、`SendEraseState()`。 |
 | `src/Features/SabotageButtonUnlock/` | 破坏按钮解锁功能：身份判定、按钮与冷却显示、按键输入、门锁客户端文案；通过反射调用 `DeviceBase.IsInteractSabotageState()`。 |
@@ -86,13 +87,13 @@ DT_Tools/
 | `.github/workflows/build.yml`、`.github/workflows/release.yml` | 已跟踪 |
 | `.gitignore`、`LICENSE` | 已跟踪 |
 | `src/DT_Tools.csproj`、`src/Plugin.cs`、`src/Log.cs`、`src/Core/` 下 20 个源文件、`src/NuGet.Config` | 已跟踪 |
-| `src/Features/` 下 97 个目录、316 个源文件 | 已跟踪 |
+| `src/Features/` 下 99 个目录、323 个源文件 | 已跟踪 |
 | `src/Commands/` 下 42 个目录与 7 个基础设施文件、共 149 个源文件 | 已跟踪 |
 | `src/Automation/` 下 22 个源文件 | 已跟踪 |
-| `src/WebConsole/` 下 40 个源文件 | 已跟踪 |
+| `src/WebConsole/` 下 41 个源文件 | 已跟踪 |
 | `src/Game/` 下 50 个源文件（含 `Gamepad/` 与 `WebTablet/`） | 已跟踪 |
 | `src/Features/SitOnChairs/data/` 下 7 个数据文件 | 已跟踪 |
-| `webui/` 下 88 个文件（含 `node_modules/` 被忽略） | 已跟踪 |
+| `webui/` 下 89 个文件（含 `node_modules/` 被忽略） | 已跟踪 |
 | `src/WebUI/` | 构建产物，已忽略 |
 | `libs/.gitkeep` | 已跟踪 |
 | `tests/tools/` 下 6 个文件 | 已跟踪 |
