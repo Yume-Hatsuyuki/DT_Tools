@@ -41,6 +41,11 @@ namespace DT_Tools.Features.LobbyMaxPlayers
             if (!Engine.Enabled<LobbyMaxPlayersFeature>())
                 return true;
 
+            // Solo Lab uses a local loopback room with no Steam lobby; let 0.2.5 vanilla
+            // HandleEnterPlayer handle it (its build check is already skipped for Solo Lab).
+            if (Managers.Network.IsSoloLab)
+                return true;
+
             if (session.Player != null && !session.Player.IsDummy)
             {
                 Log.Info<LobbyMaxPlayersFeature>(
@@ -152,6 +157,8 @@ namespace DT_Tools.Features.LobbyMaxPlayers
 
             Server.Game.Player player = ObjectUtils.CreatePlayer(session, pkt.PlayerName);
             player.IsSpectator = spectating;
+            player.IsModded = pkt.IsModded;
+            player.HideIdentity = pkt.HideIdentity;
             player.OwnedCharacterIds = InvokeSanitizeOwnedCharacters(pkt.OwnedCharacterIds);
             int assigned = InvokeAssignLobbyCharacter(__instance, player);
             if (assigned != 0)
